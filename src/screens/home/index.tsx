@@ -48,6 +48,11 @@ export default function Home({ navigation }: Props) {
 
   const handleDialogConfirm = async (name: string) => {
     setShowDialog(false)
+    // iOS ignora en silencio el selector de archivos si se presenta mientras
+    // el Modal del diálogo aún se está cerrando: esperamos a que termine.
+    if (Platform.OS === "ios") {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
     setImporting(true)
 
     try {
