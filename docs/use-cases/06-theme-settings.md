@@ -1,11 +1,11 @@
 # Temas configurables
 
 ## Descripción
-El usuario puede cambiar entre dos temas de color disponibles: Morado-Negro-Neón y Azul-Teal. El cambio se aplica instantáneamente a toda la interfaz y persiste entre sesiones.
+El usuario puede cambiar entre dos temas de color: **Némesis** (oscuro) y **Aurora** (claro). El cambio se aplica instantáneamente a toda la interfaz y persiste entre sesiones.
 
 ## Temas disponibles
-- **Morado-Negro-Neón**: fondo oscuro, morado como color principal, verde neón como acento
-- **Azul-Teal**: fondo oscuro, azul claro como color principal, teal como acento
+- **Némesis** (oscuro): fondo casi negro, morado como color principal, teal como acento y verde neón para estados de éxito
+- **Aurora** (claro): fondo claro, teal como color principal y teal oscuro como acento
 
 ## Flujo
 1. El usuario navega a la pantalla de Ajustes
@@ -15,8 +15,8 @@ El usuario puede cambiar entre dos temas de color disponibles: Morado-Negro-Neó
 5. La selección se guarda y se restaura al abrir la app nuevamente
 
 ## Acceptance Criteria
-- En Ajustes hay una sección "Tema" con dos opciones seleccionables
-- Cada opción muestra una previsualización o los colores representativos
+- En Ajustes hay una sección "Tema" con dos opciones seleccionables: Némesis y Aurora
+- Cada opción muestra una previsualización con sus colores representativos
 - Al seleccionar un tema, toda la interfaz cambia de color inmediatamente
 - El tema seleccionado persiste al cerrar y reabrir la aplicación
 - Los textos y elementos mantienen buen contraste y legibilidad en ambos temas

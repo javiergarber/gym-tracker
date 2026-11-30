@@ -1,43 +1,42 @@
 # Finalización del entrenamiento
 
 ## Descripción
-El sistema no tiene en cuenta las series o repeticiones para determinar el entrenamiento como completado. El usuario avanza entre ejercicios manualmente mediante el carrusel o los botones de acción. Si al llegar al último ejercicio del carrusel se pulsa "Siguiente ejercicio", el sistema detecta si hay ejercicios que no se han registrado (saltados) y pregunta al usuario si quiere hacerlos antes de finalizar.
+El usuario avanza entre ejercicios con el botón "Acabar ejercicio", que marca el ejercicio actual como completado y salta al siguiente ejercicio no completado. Cuando ya no quedan ejercicios por completar, el entrenamiento finaliza con confeti. El usuario también puede finalizar en cualquier momento desde el menú de opciones.
+
+## Ejercicio completado
+Un ejercicio se considera completado cuando:
+- El usuario pulsa "Acabar ejercicio" en él, o
+- Al reanudar una sesión, tiene al menos tantos registros como series definidas en el CSV
 
 ## Flujo normal
-1. El usuario navega entre ejercicios libremente deslizando el carrusel
-2. Realiza las series que quiere, pulsando los botones de acción para registrar
-3. Cuando llega al último ejercicio del día y pulsa "Siguiente ejercicio":
-   - Si no hay ejercicios pendientes → pasa a la finalización con confeti
-   - Si hay ejercicios saltados → muestra un mensaje con los pendientes
+1. El usuario registra las series del ejercicio actual con los botones de RIR
+2. Pulsa "Acabar ejercicio":
+   - Si faltan series por registrar → diálogo "Series pendientes" con "Seguir entrenando" (se queda en el ejercicio) o "Continuar" (lo da por completado)
+   - Al completarse, el carrusel salta al siguiente ejercicio no completado, aunque esté antes en la lista
+3. Cuando no queda ningún ejercicio sin completar → finalización
 
-## Flujo con ejercicios pendientes
-1. Al pulsar "Siguiente" en el último ejercicio, el sistema detecta ejercicios sin registrar
-2. Aparece un mensaje listando los ejercicios que faltan (ej: "Faltan: Press banca, Remo")
-3. Pregunta: "¿Quieres hacerlos ahora?"
-4. Si elige "Sí" → navega al primer ejercicio pendiente, y al pulsar "Siguiente" irá saltando entre los pendientes
-5. Si elige "No" → pasa directamente a la finalización con confeti
+## Finalización anticipada
+1. El usuario abre el menú de opciones y pulsa "Finalizar entrenamiento"
+2. Confirma en el diálogo ("La sesión se guardará como completada")
+3. Pasa a la finalización aunque queden ejercicios sin completar
 
 ## Finalización
 1. Se detiene el cronómetro
 2. Aparece una animación de confeti en pantalla
-3. Se muestra un modal de felicitación
-4. El modal incluye un mensaje recordando estirar
-5. El usuario cierra el modal y vuelve al detalle del día
+3. Se muestra un modal de felicitación con el tiempo total y un recordatorio para estirar
+4. El usuario pulsa "Volver": la sesión se marca como completada y vuelve al detalle del día
 
 ## Acceptance Criteria
 - El sistema no obliga a completar series ni repeticiones; el usuario decide cuándo avanzar
 - El carrusel permite navegar a cualquier ejercicio en cualquier orden
-- Solo se consideran ejercicios "completados" aquellos en los que se ha pulsado un botón de acción al menos una vez
-- Al pulsar "Siguiente ejercicio" en el último ejercicio del día:
-  - Si todos los ejercicios tienen al menos un registro → finalización directa
-  - Si hay ejercicios sin registrar → muestra lista de pendientes y pregunta
-- La lista de pendientes muestra los nombres de los ejercicios sin registrar
-- Si el usuario elige "Sí", se le lleva al primer ejercicio pendiente y "Siguiente ejercicio" navegará secuencialmente entre los pendientes
-- Si el usuario elige "No", pasa a finalización
-- Al finalizar: el cronómetro se detiene, aparece confeti (2-3s), y un modal con:
-  - Mensaje de felicitación (ej: "¡Entrenamiento completado!")
+- "Acabar ejercicio" avisa si quedan series por registrar en el ejercicio actual
+- Tras completar un ejercicio se navega automáticamente al siguiente no completado
+- Si no quedan ejercicios sin completar, se pasa a la finalización
+- Desde el menú se puede finalizar en cualquier momento, con confirmación
+- Al finalizar: el cronómetro se detiene, aparece confeti (unos 3 s) y un modal con:
+  - Título "Entrenamiento completado"
   - Tiempo total de la sesión
-  - Recordatorio: "No olvides estirar"
+  - Recordatorio: "No olvides estirar después del entrenamiento."
   - Botón "Volver" para cerrar y regresar al detalle del día
 - La sesión se marca como completada en la base de datos
 - El diseño del confeti y el modal es alegre y motivador, acorde al tema visual
