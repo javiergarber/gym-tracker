@@ -13,8 +13,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack"
 
 import { useTheme } from "@/hooks/use-theme"
 import { spacing, typography, radii } from "@/constants/tokens"
-import { RIR_DISPLAY, RIR_VALUES, getRirColor, isRirLabel } from "@/constants/rir"
-import { DEFAULTS } from "@/constants/defaults"
+import { RIR_DISPLAY, getRirColor, isRirLabel } from "@/constants/rir"
 import { getExerciseHistory } from "@/server/database"
 import {
   formatDayLabel,
@@ -26,7 +25,6 @@ import {
   type ScoredSet,
   type WeekGroup,
 } from "@/server/exercise-progress"
-import HapticButton from "@/components/haptic-button"
 import MiniWorkoutBar from "@/components/mini-workout-bar"
 import type { RootStackParamList } from "@/app/navigator.types"
 
@@ -243,56 +241,36 @@ export default function ExerciseHistoryScreen({ route, navigation }: Props) {
           </View>
         )}
 
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Semanas</Text>
-        {[...weeks].reverse().map((week) => {
-          const chartIndex = chartWeeks.indexOf(week)
-          const prevWeek = chartIndex > 0 ? chartWeeks[chartIndex - 1] : null
-          const isSelected = chartIndex >= 0 && chartIndex === selectedIndex
-          return (
-            <HapticButton
-              key={week.key}
-              style={[
-                styles.card,
-                styles.weekCard,
-                { backgroundColor: colors.surface, borderColor: isSelected ? colors.primary : "transparent" },
-              ]}
-              onPress={() => chartIndex >= 0 && setSelectedIndex(chartIndex)}
-            >
-              <View style={styles.weekHeader}>
-                <Text style={[styles.weekTitle, { color: colors.text }]}>
-                  Semana del {formatShortDate(week.weekStart)}
-                </Text>
-                {week.score != null && (
-                  <View style={styles.weekValue}>
-                    <Text style={[styles.weekE1rm, { color: colors.primary }]}>{formatKg(week.score)} kg</Text>
-                    {prevWeek && <DeltaText value={week.score - prevWeek.score!} />}
-                  </View>
-                )}
+        {/* Detalle de la semana seleccionada en la gráfica */}
+        {selected && (
+          <View style={[styles.card, styles.weekCard, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
+            <View style={styles.weekHeader}>
+              <Text style={[styles.weekTitle, { color: colors.text }]}>
+                Semana del {formatShortDate(selected.weekStart)}
+              </Text>
+              <View style={styles.weekValue}>
+                <Text style={[styles.weekE1rm, { color: colors.primary }]}>{formatKg(selected.score!)} kg</Text>
+                {selectedIndex > 0 && <DeltaText value={selected.score! - chartWeeks[selectedIndex - 1].score!} />}
               </View>
-              {[...week.days].reverse().map((day) => (
-                <View key={day.key} style={styles.dayBlock}>
-                  <Text style={[styles.dayLabel, { color: colors.textTertiary }]}>{formatDayLabel(day.date)}</Text>
-                  <View style={styles.setsWrap}>
-                    {day.sets.map((set, i) => (
-                      <SetChip key={set.id} set={set} index={i} isBest={set === week.best} />
-                    ))}
-                  </View>
+            </View>
+            {[...selected.days].reverse().map((day) => (
+              <View key={day.key} style={styles.dayBlock}>
+                <Text style={[styles.dayLabel, { color: colors.textTertiary }]}>{formatDayLabel(day.date)}</Text>
+                <View style={styles.setsWrap}>
+                  {day.sets.map((set, i) => (
+                    <SetChip key={set.id} set={set} index={i} isBest={set === selected.best} />
+                  ))}
                 </View>
-              ))}
-            </HapticButton>
-          )
-        })}
+              </View>
+            ))}
+            {chartWeeks.length > 1 && (
+              <Text style={[styles.weekHint, { color: colors.textMuted }]}>
+                Toca otro punto de la gráfica para ver esa semana
+              </Text>
+            )}
+          </View>
+        )}
 
-        <Text style={[styles.footnote, { color: colors.textMuted }]}>
-          Peso equivalente: el peso que moverías haciendo justo las repeticiones del CSV (Perfecta). Una serie
-          Perfecta cuenta su peso tal cual; con repeticiones en reserva cuenta algo más y al fallo algo menos.
-          Fórmula: peso × (1 + (reps + RIR) / 30) / (1 + reps / 30), con RIR:{" "}
-          {Object.entries(RIR_VALUES)
-            .map(([label, value]) => `${rirLabelText(label)} ${formatDelta(value)}`)
-            .join(" · ")}
-          . Si el CSV no indica repeticiones se suponen {DEFAULTS.defaultReps} (marcadas con *). ★ = mejor serie de la
-          semana.
-        </Text>
       </ScrollView>
     </View>
   )
@@ -403,13 +381,8 @@ const styles = StyleSheet.create({
   selectedE1rm: { fontSize: typography.h3.fontSize, fontWeight: "700" },
   selectedDate: { fontSize: 12, marginTop: spacing.xs },
   hint: { fontSize: typography.captionSmall.fontSize, marginTop: spacing.md, textAlign: "center" },
-  sectionTitle: {
-    fontSize: typography.h2.fontSize,
-    fontWeight: typography.h2.fontWeight,
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
-  },
   weekCard: { borderWidth: 1.5 },
+  weekHint: { fontSize: typography.captionSmall.fontSize, marginTop: spacing.md, textAlign: "center" },
   weekHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -442,5 +415,4 @@ const styles = StyleSheet.create({
   setRir: { fontSize: 12 },
   rirBadge: { borderRadius: radii.sm, paddingVertical: 2, paddingHorizontal: spacing.sm },
   rirBadgeText: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  footnote: { fontSize: 12, lineHeight: 17, marginTop: spacing.lg },
 })

@@ -39,7 +39,7 @@ El historial agrupa las series de **todos los ejercicios con el mismo nombre** (
 2. Se muestra un resumen con el peso equivalente de la última semana y su variación
 3. Se muestra una gráfica de línea con un punto por semana
 4. Al tocar un punto se ve qué serie dio ese valor
-5. Debajo se muestra la lista de semanas (más reciente primero) con todas las series registradas
+5. Debajo se muestra la tarjeta de la semana seleccionada en la gráfica (por defecto la última) con todas sus series registradas
 6. Si no hay historial, se muestra un mensaje indicándolo
 
 ## Acceptance Criteria
@@ -47,7 +47,7 @@ El historial agrupa las series de **todos los ejercicios con el mismo nombre** (
 - Resumen: peso equivalente de la última semana (indicando a cuántas repeticiones), diferencia con la semana anterior y con la primera semana registrada
 - Gráfica de línea: eje X = semanas (fecha del lunes, dd/MM), eje Y = mejor peso equivalente de la semana (kg)
 - La gráfica usa los colores del tema activo y permite scroll horizontal si hay muchas semanas, mostrando por defecto las más recientes
-- Al tocar un punto (o una semana de la lista) se muestra la mejor serie de esa semana: fecha, peso × reps, etiqueta RIR y peso equivalente
-- Lista por semanas (más reciente primero); dentro de cada semana, cada día con sus series: peso y etiqueta RIR
+- Al tocar un punto se muestra la mejor serie de esa semana (fecha, peso × reps, etiqueta RIR y peso equivalente) y la tarjeta de abajo pasa a esa semana
+- Tarjeta de la semana seleccionada: peso equivalente, diferencia con la semana anterior y cada día con sus series (peso y etiqueta RIR, ★ en la mejor). No hay lista de todas las semanas ni nota explicativa al pie
 - Si no hay sesiones registradas, se muestra: "Aún no hay historial para este ejercicio"
 - Se puede volver atrás al detalle del día
