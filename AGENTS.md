@@ -1,7 +1,7 @@
 # Gym Tracker
 
 ## Language
-- Always communicate with the user in Spanish from Spain (español de España, con vosotros y castellano peninsular), even though code, files, and skills may be in English.
+- Always communicate with the user in Spanish from Spain (español de España, tuteando al usuario —una sola persona, "tú"/"contigo", nunca "vosotros"— y castellano peninsular), even though code, files, and skills may be in English.
 
 ## Stack
 - Expo SDK 54 + TypeScript (strict)
