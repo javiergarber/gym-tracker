@@ -7,6 +7,8 @@ export const DEFAULTS = {
   decimalStep: 0.25,
   extraMotivationSoundsEnabled: false,
   restEndSoundEnabled: true,
+  /** Repeticiones supuestas en el historial cuando el CSV no las indica para un ejercicio. */
+  defaultReps: 10,
 } as const
 
 export const VALID_THEMES: ThemeName[] = ["negroNeon", "azul"]

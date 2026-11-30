@@ -1,6 +1,7 @@
 import * as SQLite from "expo-sqlite"
 import type { ParsedCSV } from "./csv-parser"
 import type { Workout, Day, ExerciseWithSets, WorkoutSession, SessionSet } from "@/constants/types"
+import type { HistoryEntry } from "@/server/exercise-progress"
 
 let db: SQLite.SQLiteDatabase | null = null
 let dbListeners: Set<() => void> = new Set()
@@ -246,6 +247,24 @@ export async function getLastWeightForExercise(exerciseId: number): Promise<numb
     exerciseId
   ) as { weight: number } | null
   return row?.weight ?? null
+}
+
+/**
+ * Todas las series registradas de los ejercicios con el mismo nombre que `exerciseId`
+ * (en cualquier entrenamiento), con las repeticiones definidas en el CSV.
+ */
+export async function getExerciseHistory(exerciseId: number): Promise<HistoryEntry[]> {
+  if (!db) throw new Error("Database not initialized")
+  return await db.getAllAsync<HistoryEntry>(
+    `SELECT ss.id, ss.session_id AS sessionId, ss.set_index AS setIndex, ss.weight,
+            ss.rir_label AS rirLabel, ss.logged_at AS loggedAt,
+            (SELECT s.reps FROM sets s WHERE s.exercise_id = e.id ORDER BY s.sort_order LIMIT 1) AS reps
+     FROM session_sets ss
+     JOIN exercises e ON e.id = ss.exercise_id
+     WHERE TRIM(e.name) = (SELECT TRIM(name) FROM exercises WHERE id = ?) COLLATE NOCASE
+     ORDER BY ss.logged_at ASC, ss.set_index ASC`,
+    exerciseId
+  )
 }
 
 export async function updateSessionSet(

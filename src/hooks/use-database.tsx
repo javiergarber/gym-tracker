@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useCallback, useEffect, type React
 import { ActivityIndicator, Alert, View, StyleSheet } from "react-native"
 
 import { initDatabase, getWorkouts, renameWorkout, deleteWorkout } from "@/server/database"
+import { seedDatabase } from "@/server/database/seed"
 import { useTheme } from "@/hooks/use-theme"
 import type { Workout } from "@/constants/types"
 
@@ -31,6 +32,12 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     initDatabase()
+      .then(async () => {
+        // En desarrollo, una BD vacía se rellena con la rutina y sesiones de ejemplo.
+        if (__DEV__ && (await getWorkouts()).length === 0) {
+          await seedDatabase()
+        }
+      })
       .then(() => refreshWorkouts())
       .catch((e) => {
         Alert.alert("Error", "No se pudo inicializar la base de datos")

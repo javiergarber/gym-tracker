@@ -15,6 +15,7 @@ gym-tracker/
 │   ├── components/           # Componentes UI reutilizables entre pantallas
 │   │   └── *.tsx
 │   ├── constants/            # Constantes, tokens de diseño, tipos globales
+│   │   ├── rir.ts            #   Etiquetas RIR: valores para el peso equivalente, textos y colores
 │   │   ├── theme.ts          #   Temas (colores)
 │   │   ├── tokens.ts         #   Espaciado, tipografía, radios
 │   │   └── types.ts          #   Tipos compartidos (Workout, etc.)
@@ -26,9 +27,11 @@ gym-tracker/
 │   │   ├── home/             #   Pantalla Home + subcomponentes privados
 │   │   │   └── index.tsx
 │   │   ├── day-detail.tsx
+│   │   ├── exercise-history.tsx  # Historial: gráfica semanal del peso equivalente
 │   │   ├── settings.tsx
 │   │   └── workout-detail.tsx
 │   └── server/               # Lógica de negocio / backend
+│       ├── exercise-progress.ts  # Peso equivalente (Epley), reps del CSV, agrupación semanal
 │       └── database/          #   Capa de datos
 │           ├── index.ts       #     DB client + queries
 │           ├── csv-parser.ts  #     Parseador CSV
