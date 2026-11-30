@@ -4,18 +4,16 @@ import {
   Alert,
   FlatList,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from "react-native"
-type SwipeableHandle = { close: () => void } | null
 import * as DocumentPicker from "expo-document-picker"
 import { readAsStringAsync } from "expo-file-system/legacy"
 import type { NativeStackScreenProps } from "@react-navigation/native-stack"
 
-import { importWorkout } from "@/server/database"
+import { createWorkout, duplicateWorkout, importWorkout } from "@/server/database"
 import { parseCSV } from "@/server/database/csv-parser"
 import type { CSVParseError } from "@/server/database/csv-parser"
 import type { RootStackParamList } from "@/app/navigator.types"
@@ -27,7 +25,8 @@ import HapticButton from "@/components/haptic-button"
 import MiniWorkoutBar from "@/components/mini-workout-bar"
 import NewWorkoutDialog from "@/components/new-workout-dialog"
 import RenameWorkoutModal from "@/components/rename-workout-modal"
-import DeleteWorkoutConfirmDialog from "@/components/delete-workout-confirm-dialog"
+import ConfirmDeleteDialog from "@/components/confirm-delete-dialog"
+import EditFieldsModal from "@/components/edit-fields-modal"
 import WorkoutCard from "@/components/workout-card"
 
 type Props = NativeStackScreenProps<RootStackParamList, "Home">
@@ -38,12 +37,25 @@ export default function Home({ navigation }: Props) {
   const [showDialog, setShowDialog] = useState(false)
   const [renameTarget, setRenameTarget] = useState<Workout | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Workout | null>(null)
-  const [openSwipeable, setOpenSwipeable] = useState<SwipeableHandle>(null)
+  const [duplicateTarget, setDuplicateTarget] = useState<Workout | null>(null)
   const { workouts, onRefresh, renameWorkout: renameDb, deleteWorkout: deleteDb } = useDatabase()
   const { colors } = useTheme()
 
   const handleNewWorkout = () => {
     setShowDialog(true)
+  }
+
+  // Rutina vacía: se crea y se abre directamente para añadirle días.
+  const handleCreateEmpty = async (name: string) => {
+    setShowDialog(false)
+    try {
+      const workoutId = await createWorkout(name)
+      await onRefresh()
+      navigation.navigate("WorkoutDetail", { workoutId })
+    } catch (e) {
+      Alert.alert("Error", "No se pudo crear el entrenamiento")
+      console.error(e)
+    }
   }
 
   const handleDialogConfirm = async (name: string) => {
@@ -98,15 +110,6 @@ export default function Home({ navigation }: Props) {
     setDeleteTarget(workout)
   }, [])
 
-  const handleOpenChange = useCallback((swipeable: SwipeableHandle) => {
-    setOpenSwipeable(swipeable)
-  }, [])
-
-  const handleOverlayPress = useCallback(() => {
-    openSwipeable?.close()
-    setOpenSwipeable(null)
-  }, [openSwipeable])
-
   const handleRenameConfirm = useCallback(async (name: string) => {
     if (!renameTarget) return
     try {
@@ -118,6 +121,18 @@ export default function Home({ navigation }: Props) {
       console.error(e)
     }
   }, [renameTarget, renameDb, onRefresh])
+
+  const handleDuplicateConfirm = useCallback(async (values: Record<string, string>) => {
+    if (!duplicateTarget) return
+    try {
+      await duplicateWorkout(duplicateTarget.id, values.name)
+      setDuplicateTarget(null)
+      await onRefresh()
+    } catch (e) {
+      Alert.alert("Error", "No se pudo duplicar el entrenamiento")
+      console.error(e)
+    }
+  }, [duplicateTarget, onRefresh])
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return
@@ -165,17 +180,13 @@ export default function Home({ navigation }: Props) {
                   workout={item}
                   onPress={() => navigation.navigate("WorkoutDetail", { workoutId: item.id })}
                   onRename={() => handleRename(item)}
+                  onDuplicate={() => setDuplicateTarget(item)}
                   onDelete={() => handleDelete(item)}
-                  onOpenChange={handleOpenChange}
                 />
               )}
             />
           )}
         </View>
-
-        {openSwipeable && (
-          <Pressable style={styles.overlay} onPress={handleOverlayPress} />
-        )}
 
         {workouts.length > 0 && (
           <HapticButton
@@ -197,7 +208,8 @@ export default function Home({ navigation }: Props) {
 
         <NewWorkoutDialog
           visible={showDialog}
-          onConfirm={handleDialogConfirm}
+          onCreateEmpty={handleCreateEmpty}
+          onImport={handleDialogConfirm}
           onCancel={() => setShowDialog(false)}
         />
 
@@ -208,9 +220,31 @@ export default function Home({ navigation }: Props) {
           onCancel={() => setRenameTarget(null)}
         />
 
-        <DeleteWorkoutConfirmDialog
+        {duplicateTarget && (
+          <EditFieldsModal
+            key={duplicateTarget.id}
+            visible
+            title="Duplicar entrenamiento"
+            confirmText="Duplicar"
+            requireChanges={false}
+            fields={[
+              {
+                key: "name",
+                label: "Nombre de la copia",
+                initialValue: `${duplicateTarget.name} (copia)`,
+                hint: "Se copian los días y ejercicios. El historial se comparte por nombre de ejercicio",
+                validate: (v) => (v ? null : "El nombre es obligatorio"),
+              },
+            ]}
+            onConfirm={handleDuplicateConfirm}
+            onCancel={() => setDuplicateTarget(null)}
+          />
+        )}
+
+        <ConfirmDeleteDialog
           visible={deleteTarget !== null}
-          workoutName={deleteTarget?.name ?? ""}
+          title="Eliminar entrenamiento"
+          message={`¿Estás seguro de que quieres eliminar "${deleteTarget?.name ?? ""}"? Esta acción no se puede deshacer.`}
           onConfirm={handleDeleteConfirm}
           onCancel={() => setDeleteTarget(null)}
         />
@@ -306,12 +340,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     fontSize: typography.body.fontSize,
     fontWeight: "500",
-  },
-  overlay: {
-    position: "absolute",
-    top: 100,
-    left: 0,
-    right: 0,
-    bottom: 0,
   },
 })

@@ -13,17 +13,20 @@ import HapticButton from "@/components/haptic-button"
 
 interface Props {
   visible: boolean
-  onConfirm: (name: string) => void
+  /** Crear el entrenamiento vacío, para añadir los días a mano. */
+  onCreateEmpty: (name: string) => void
+  /** Crear el entrenamiento importando un CSV. */
+  onImport: (name: string) => void
   onCancel: () => void
 }
 
-export default function NewWorkoutDialog({ visible, onConfirm, onCancel }: Props) {
+export default function NewWorkoutDialog({ visible, onCreateEmpty, onImport, onCancel }: Props) {
   const [name, setName] = useState("")
   const { colors } = useTheme()
 
-  const handleConfirm = () => {
+  const submit = (action: (name: string) => void) => {
     if (name.trim()) {
-      onConfirm(name.trim())
+      action(name.trim())
       setName("")
     }
   }
@@ -48,21 +51,30 @@ export default function NewWorkoutDialog({ visible, onConfirm, onCancel }: Props
             placeholder="Ej: Junio 2026, Semana 1..."
             placeholderTextColor={colors.textMuted}
             autoFocus
+            returnKeyType="done"
+            onSubmitEditing={() => submit(onCreateEmpty)}
           />
           <View style={styles.actions}>
             <HapticButton style={[styles.cancelBtn, { borderColor: colors.border }]} onPress={handleCancel}>
               <Text style={[styles.cancelText, { color: colors.textTertiary }]}>Cancelar</Text>
             </HapticButton>
             <HapticButton
-              style={[styles.confirmBtn, { backgroundColor: colors.primary }, !isValid && { backgroundColor: colors.disabled }]}
-              onPress={handleConfirm}
+              style={[styles.confirmBtn, { backgroundColor: isValid ? colors.primary : colors.disabled }]}
+              onPress={() => submit(onCreateEmpty)}
               disabled={!isValid}
             >
-              <Text style={[styles.confirmText, { color: colors.surface }]}>
-                Seleccionar archivo
-              </Text>
+              <Text style={[styles.confirmText, { color: colors.surface }]}>Crear</Text>
             </HapticButton>
           </View>
+          <HapticButton
+            style={[styles.importBtn, { borderColor: isValid ? colors.primary : colors.border }]}
+            onPress={() => submit(onImport)}
+            disabled={!isValid}
+          >
+            <Text style={[styles.importText, { color: isValid ? colors.primary : colors.textMuted }]}>
+              📄 Importar desde archivo CSV
+            </Text>
+          </HapticButton>
         </View>
       </View>
     </Modal>
@@ -119,6 +131,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   confirmText: {
+    fontSize: typography.body.fontSize,
+    fontWeight: "600",
+  },
+  importBtn: {
+    marginTop: spacing.md,
+    paddingVertical: 14,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  importText: {
     fontSize: typography.body.fontSize,
     fontWeight: "600",
   },

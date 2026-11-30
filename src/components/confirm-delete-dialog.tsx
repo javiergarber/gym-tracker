@@ -6,22 +6,22 @@ import HapticButton from "@/components/haptic-button"
 
 interface Props {
   visible: boolean
-  workoutName: string
+  title: string
+  message: string
   onConfirm: () => void
   onCancel: () => void
 }
 
-export default function DeleteWorkoutConfirmDialog({ visible, workoutName, onConfirm, onCancel }: Props) {
+/** Diálogo de confirmación para eliminar algo (botón rojo "Eliminar"). */
+export default function ConfirmDeleteDialog({ visible, title, message, onConfirm, onCancel }: Props) {
   const { colors } = useTheme()
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
         <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.title, { color: colors.text }]}>Eliminar entrenamiento</Text>
-          <Text style={[styles.message, { color: colors.textTertiary }]}>
-            ¿Estás seguro de que quieres eliminar "{workoutName}"? Esta acción no se puede deshacer.
-          </Text>
+          <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+          <Text style={[styles.message, { color: colors.textTertiary }]}>{message}</Text>
           <View style={styles.actions}>
             <HapticButton style={[styles.cancelBtn, { borderColor: colors.border }]} onPress={onCancel}>
               <Text style={[styles.cancelText, { color: colors.textTertiary }]}>Cancelar</Text>

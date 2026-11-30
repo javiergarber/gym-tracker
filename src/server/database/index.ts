@@ -342,9 +342,189 @@ export async function getWorkouts() {
   )
 }
 
+/**
+ * Nombres de ejercicio ya usados en cualquier entrenamiento (sin repetir, sin distinguir
+ * mayúsculas), del más usado al menos. Sirven de sugerencias al escribir un nombre, para
+ * que el mismo ejercicio se llame igual en todas las rutinas y comparta historial.
+ */
+export async function getExerciseNames(): Promise<string[]> {
+  if (!db) throw new Error("Database not initialized")
+  const rows = await db.getAllAsync<{ name: string }>(
+    `SELECT MIN(TRIM(name)) AS name FROM exercises
+     WHERE TRIM(name) <> ''
+     GROUP BY TRIM(name) COLLATE NOCASE
+     ORDER BY COUNT(*) DESC, name`
+  )
+  return rows.map((r) => r.name)
+}
+
+/** Guarda el nuevo orden de los días o ejercicios: `sort_order` = posición en `ids`. */
+export async function reorder(table: "days" | "exercises", ids: number[]): Promise<void> {
+  if (!db) throw new Error("Database not initialized")
+  const database = db
+  await database.withTransactionAsync(async () => {
+    for (let i = 0; i < ids.length; i++) {
+      await database.runAsync(`UPDATE ${table} SET sort_order = ? WHERE id = ?`, i, ids[i])
+    }
+  })
+}
+
+/** Crea un entrenamiento vacío (sin días) y devuelve su id. */
+export async function createWorkout(name: string): Promise<number> {
+  if (!db) throw new Error("Database not initialized")
+  const result = await db.runAsync("INSERT INTO workouts (name) VALUES (?)", name)
+  return Number(result.lastInsertRowId)
+}
+
 export async function renameWorkout(id: number, name: string): Promise<void> {
   if (!db) throw new Error("Database not initialized")
   await db.runAsync("UPDATE workouts SET name = ? WHERE id = ?", name, id)
+}
+
+export async function updateDay(dayId: number, name: string, subtitle: string | null): Promise<void> {
+  if (!db) throw new Error("Database not initialized")
+  await db.runAsync("UPDATE days SET name = ?, subtitle = ? WHERE id = ?", name, subtitle, dayId)
+}
+
+/**
+ * Actualiza nombre, series y repeticiones de un ejercicio y regenera sus filas de `sets`
+ * (una por serie, todas con el mismo texto de reps, igual que al importar el CSV).
+ * Las series ya registradas en sesiones (`session_sets`) no se tocan.
+ */
+export async function updateExercise(exerciseId: number, data: ExerciseInput): Promise<void> {
+  if (!db) throw new Error("Database not initialized")
+  const database = db
+  await database.withTransactionAsync(async () => {
+    await database.runAsync(
+      "UPDATE exercises SET name = ?, series = ? WHERE id = ?",
+      data.name,
+      data.series,
+      exerciseId
+    )
+    await database.runAsync("DELETE FROM sets WHERE exercise_id = ?", exerciseId)
+    await insertSets(database, exerciseId, data)
+  })
+}
+
+export interface ExerciseInput {
+  name: string
+  series: string
+  /** Texto de repeticiones como en el CSV; vacío = sin repeticiones. */
+  reps: string
+}
+
+/** Crea una fila de `sets` por serie, todas con el mismo texto de reps (igual que al importar el CSV). */
+async function insertSets(database: SQLite.SQLiteDatabase, exerciseId: number, data: ExerciseInput) {
+  const setCount = parseSeriesCount(data.series)
+  for (let s = 1; s <= setCount; s++) {
+    await database.runAsync(
+      "INSERT INTO sets (exercise_id, set_number, reps, sort_order) VALUES (?, ?, ?, ?)",
+      exerciseId,
+      s,
+      data.reps || null,
+      s
+    )
+  }
+}
+
+/** Añade un día al final del entrenamiento. */
+export async function createDay(workoutId: number, name: string, subtitle: string | null): Promise<Day> {
+  if (!db) throw new Error("Database not initialized")
+  const sortOrder = await nextSortOrder("days", "workout_id", workoutId)
+  const result = await db.runAsync(
+    "INSERT INTO days (workout_id, name, subtitle, sort_order) VALUES (?, ?, ?, ?)",
+    workoutId,
+    name,
+    subtitle,
+    sortOrder
+  )
+  return { id: Number(result.lastInsertRowId), workout_id: workoutId, name, subtitle, sort_order: sortOrder }
+}
+
+/** Añade un ejercicio al final del día, con sus series. */
+export async function createExercise(dayId: number, data: ExerciseInput): Promise<void> {
+  if (!db) throw new Error("Database not initialized")
+  const database = db
+  await database.withTransactionAsync(async () => {
+    const sortOrder = await nextSortOrder("exercises", "day_id", dayId)
+    const result = await database.runAsync(
+      "INSERT INTO exercises (day_id, name, series, sort_order) VALUES (?, ?, ?, ?)",
+      dayId,
+      data.name,
+      data.series,
+      sortOrder
+    )
+    await insertSets(database, Number(result.lastInsertRowId), data)
+  })
+}
+
+async function nextSortOrder(table: "days" | "exercises", parentColumn: string, parentId: number): Promise<number> {
+  const row = await db!.getFirstAsync<{ next: number }>(
+    `SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM ${table} WHERE ${parentColumn} = ?`,
+    parentId
+  )
+  return row?.next ?? 0
+}
+
+/** Elimina un día con sus ejercicios y sus sesiones registradas (ON DELETE CASCADE). */
+export async function deleteDay(dayId: number): Promise<void> {
+  if (!db) throw new Error("Database not initialized")
+  await db.runAsync("DELETE FROM days WHERE id = ?", dayId)
+}
+
+/** Elimina un ejercicio con sus series y sus series registradas en sesiones (ON DELETE CASCADE). */
+export async function deleteExercise(exerciseId: number): Promise<void> {
+  if (!db) throw new Error("Database not initialized")
+  await db.runAsync("DELETE FROM exercises WHERE id = ?", exerciseId)
+}
+
+/**
+ * Crea una copia del entrenamiento con otro nombre: días, ejercicios y series planificadas.
+ * Las sesiones registradas no se copian; como el historial agrupa por nombre de ejercicio,
+ * la copia muestra el mismo progreso y lo continúa.
+ */
+export async function duplicateWorkout(workoutId: number, name: string): Promise<number> {
+  if (!db) throw new Error("Database not initialized")
+  const database = db
+  let newWorkoutId = 0
+  await database.withTransactionAsync(async () => {
+    const workout = await database.runAsync("INSERT INTO workouts (name) VALUES (?)", name)
+    newWorkoutId = Number(workout.lastInsertRowId)
+
+    const days = await database.getAllAsync<{ id: number; name: string; subtitle: string | null; sort_order: number }>(
+      "SELECT id, name, subtitle, sort_order FROM days WHERE workout_id = ? ORDER BY sort_order",
+      workoutId
+    )
+    for (const day of days) {
+      const newDay = await database.runAsync(
+        "INSERT INTO days (workout_id, name, subtitle, sort_order) VALUES (?, ?, ?, ?)",
+        newWorkoutId,
+        day.name,
+        day.subtitle,
+        day.sort_order
+      )
+      const exercises = await database.getAllAsync<{ id: number; name: string; series: string | null; sort_order: number }>(
+        "SELECT id, name, series, sort_order FROM exercises WHERE day_id = ? ORDER BY sort_order",
+        day.id
+      )
+      for (const ex of exercises) {
+        const newEx = await database.runAsync(
+          "INSERT INTO exercises (day_id, name, series, sort_order) VALUES (?, ?, ?, ?)",
+          newDay.lastInsertRowId,
+          ex.name,
+          ex.series,
+          ex.sort_order
+        )
+        await database.runAsync(
+          `INSERT INTO sets (exercise_id, set_number, reps, sort_order)
+           SELECT ?, set_number, reps, sort_order FROM sets WHERE exercise_id = ?`,
+          newEx.lastInsertRowId,
+          ex.id
+        )
+      }
+    }
+  })
+  return newWorkoutId
 }
 
 export async function deleteWorkout(id: number): Promise<void> {

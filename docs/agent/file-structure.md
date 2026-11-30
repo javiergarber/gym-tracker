@@ -13,6 +13,14 @@ gym-tracker/
 │   │   ├── navigator.tsx     #   Stack navigator con rutas
 │   │   └── navigator.types.ts
 │   ├── components/           # Componentes UI reutilizables entre pantallas
+│   │   ├── swipeable-card.tsx      #   Tarjeta de rutina: al deslizar/mantener muestra Duplicar, Renombrar y Eliminar
+│   │   ├── reorderable-list.tsx    #   Lista que se reordena arrastrando el asa ≡
+│   │   ├── edit-mode-button.tsx    #   Botón Editar/Listo de la cabecera y botones ✎/🗑 de las tarjetas
+│   │   ├── confirm-delete-dialog.tsx #  Confirmación de borrado (título + mensaje)
+│   │   ├── info-dialog.tsx         #   Aviso con un botón "Entendido"
+│   │   ├── edit-fields-modal.tsx   #   Diálogo genérico de edición con varios campos, validación y sugerencias
+│   │   ├── edit-day-modal.tsx      #   Crear un día o editar su nombre y subtítulo
+│   │   ├── add-button.tsx          #   Botón discontinuo "+ Añadir …" al final de una lista
 │   │   └── *.tsx
 │   ├── constants/            # Constantes, tokens de diseño, tipos globales
 │   │   ├── rir.ts            #   Etiquetas RIR: valores para el peso equivalente, textos y colores
